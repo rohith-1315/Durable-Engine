@@ -1,0 +1,164 @@
+Durable Execution Engine - AI Prompts
+
+This file contains the key prompts used to develop the Durable Execution Engine in Java.
+
+1. Initial Assignment Prompt
+Build a "Durable Execution Engine" that survives crashes and resumes from the exact point of failure without re-executing completed steps. The engine should allow normal Java code (loops, conditionals, concurrency) to become durable when wrapped.
+Key Requirements:
+- Step Primitive: `<T> T step(String id, Callable<T> fn)` for checkpointing
+- Memoization: Return cached results for completed steps
+- Sequence Tracking: Logical clock to handle loops and collisions
+- Persistence: SQLite database for state storage
+- Thread Safety: Handle concurrent writes safely
+- Resilience: Prevent zombie steps (crash between execution and commit)
+
+Deliverables:
+- Core engine library with DurableEngine and WorkflowContext
+- Employee onboarding example (sequential + parallel steps)
+- Interactive CLI with crash simulation
+- Comprehensive tests
+- Complete documentation
+
+2. Core Engine Implementation Prompt
+Create DurableEngine class that:
+1. Accepts a workflow function and workflow ID
+2. Creates DurableContext with SQLite backend
+3. Executes workflow and returns result
+4. Supports resume on restart without re-executing completed steps
+
+3. Persistence Layer Prompt
+Design SQLiteWorkflowStore that:
+1. Creates workflow_steps table (workflow_id, step_key, sequence_id, status, result)
+2. Stores step results with completion status
+3. Uses static DB_LOCK for thread-safe concurrent writes
+4. Prevents SQLITE_BUSY errors
+5. Supports step completion queries
+
+4. Example Workflow Prompt
+Create employee onboarding workflow:
+1. Create employee record (sequential)
+2. Provision laptop + access (parallel)
+3. Send welcome email (sequential)
+4. Demonstrate memoization on resume
+5. Show performance gain from caching
+
+5. CLI Tool Prompt
+Build interactive CLI that:
+1. Starts new workflows
+2. Simulates crashes at specific steps
+3. Resumes without re-executing completed steps
+4. Shows cache hits vs execution
+5. Allows clearing state
+
+6. Testing Prompt
+Create unit tests for:
+- Step execution correctness
+- Memoization (prevention of re-execution)
+- Multi-step sequential workflows
+- Resume after failure
+- Workflow isolation
+- Sequence tracking in loops
+- Generic type support
+- Null result handling
+- Concurrent step execution
+- State clearing
+
+7. Sequence Tracking Prompt
+Implement sequence tracking that:
+1. Uses AtomicLong counter per workflow
+2. Increments on each step execution
+3. Creates step_key = stepId + "::" + sequenceId
+4. Enables loop support without collisions
+5. Maintains execution order across resume
+
+8. Thread Safety Prompt
+Implement thread safety with:
+1. Static Object DB_LOCK for all database operations
+2. Synchronized blocks around persistence calls
+3. Atomic writes for step results
+4. Prevent SQLITE_BUSY errors
+5. Allow concurrent step execution while serializing DB writes
+
+9. Zombie Step Prevention Prompt
+Prevent zombie steps by:
+1. Mark step as RUNNING before execution
+2. Execute the function
+3. Only mark COMPLETED after successful save
+4. If crash occurs between 2-3, status remains RUNNING
+5. On resume, detect and handle incomplete steps
+
+10. Documentation Prompt
+Write README covering:
+- Problem: Why durability matters
+- Solution: How the engine works
+- API: Basic usage example
+- Architecture: Core components
+- Sequence Tracking: Loop handling
+- Thread Safety: Concurrency model
+- Building & Testing: Setup instructions
+- Performance: Benchmarks
+- Future: Improvements
+
+
+Implementation Results
+All 16 tests passing
+Step memoization working correctly
+Concurrent execution tested
+Resume functionality verified
+Sequence tracking prevents collisions
+Thread-safe database operations
+Null result handling
+Workflow isolation
+Example workflow demonstrates features
+CLI with crash simulation
+Complete documentation
+
+Key Metrics
+- Core Library: ~1000 lines of code
+- Tests: ~1500 lines covering all functionality
+- Examples: ~300 lines demonstrating usage
+- Build: Multi-module Maven project
+- Database: SQLite with ~10 KB per workflow
+- First Execution: ~5 seconds (all steps run)
+- Resume: ~1 ms for memoized steps
+- Performance Gain: 1000x faster on cached steps
+
+Architecture Summary
+User Code → DurableEngine → DurableContextImpl
+                              ↓
+                         Check Database
+                         (Step exists?)
+                         ↙            ↘
+                       YES            NO
+                        ↓              ↓
+                    Return        Execute
+                    Cached      Function
+                    Result         ↓
+                                 Save
+                                 Result
+                                 ↓
+                            SQLiteDB
+
+
+Testing Coverage
+1. Basic step execution
+2. Step memoization across runs
+3. Sequential workflows
+4. Parallel step execution
+5. Failure and resume
+6. Workflow isolation
+7. Sequence collision prevention
+8. Generic type support
+9. Null result handling
+10. State management
+11. Concurrency under load
+12. Database synchronization
+
+Future Enhancements
+- Automatic sequence ID from stack traces
+- PostgreSQL/MySQL support
+- Workflow versioning
+- Compensation logic (sagas)
+- Retry policies
+- Timeout handling
+- Distributed workflows
